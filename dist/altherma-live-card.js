@@ -3,7 +3,7 @@
  * read by ESPAltherma 1.x, for Home Assistant dashboards.
  * https://github.com/ciberkids/altherma-live-card - MIT licence
  */
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.0.1";
 
 // The entity ids ESPAltherma 1.x gives each value ("sensor.espaltherma_" + the label in lower case,
 // letters and digits only, spaces as "_"). Several labels exist for the same value depending on the
@@ -810,7 +810,9 @@ class AlthermaLiveCard extends HTMLElement {
       return;
     }
     const x = (ms) => L + ((ms - h.start) / (h.end - h.start)) * (W - L - R);
-    const nums = (key) => (h.series[key] || []).map(([ms, v]) => [ms, parseFloat(v)]).filter(([ms, v]) => Number.isFinite(v) && ms >= h.start - 3600e3);
+    // Impossible readings (line noise before the X10A was connected, a bad frame) would flatten the scale
+    const sane = (key, v) => (key === "compressor" ? v >= 0 && v <= 250 : v >= -40 && v <= 95);
+    const nums = (key) => (h.series[key] || []).map(([ms, v]) => [ms, parseFloat(v)]).filter(([ms, v]) => Number.isFinite(v) && sane(key, v));
     const temps = ["leaving", "inlet", "tank", "outdoor"].flatMap((k) => nums(k).map(([, v]) => v));
     if (!temps.length) {
       svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">${this._t("no_data")}</text>`;
