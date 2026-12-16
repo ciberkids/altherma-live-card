@@ -3,7 +3,7 @@
  * read by ESPAltherma 1.x, for Home Assistant dashboards.
  * https://github.com/ciberkids/altherma-live-card - MIT licence
  */
-const CARD_VERSION = "1.0.2";
+const CARD_VERSION = "1.0.3";
 
 // The entity ids ESPAltherma 1.x gives each value ("sensor.espaltherma_" + the label in lower case,
 // letters and digits only, spaces as "_"). Several labels exist for the same value depending on the
@@ -195,6 +195,7 @@ const STYLE = `
   @keyframes pulse { 50% { opacity: .35; } }
   .fan { transform-box: fill-box; transform-origin: center; animation: spin var(--fan-dur, 1s) linear infinite; }
   .fan.off { animation-play-state: paused; }
+  .fan.defrost { opacity: .3; }
   .impeller { transform-box: fill-box; transform-origin: center; animation: spin 1.2s linear infinite; }
   .impeller.off { animation-play-state: paused; }
   .chip rect { fill: var(--card-background-color, var(--ha-card-background, #fff)); stroke: var(--divider-color, rgba(127,127,127,.35)); }
@@ -204,7 +205,7 @@ const STYLE = `
   .heater { fill: none; stroke: var(--disabled-text-color, #999); stroke-width: 3; stroke-linejoin: round; transition: stroke .6s; }
   [data-heater="bsh"]:not(.on) { opacity: 0; }
   .heater.on { stroke: #ff7a1a; filter: drop-shadow(0 0 4px #ff7a1a); animation: pulse 1.6s ease-in-out infinite; }
-  .snow { opacity: 0; transition: opacity .6s; } .snow.on { opacity: 1; animation: pulse 2s ease-in-out infinite; }
+  .snow { opacity: 0; transition: opacity .6s; } .snow.on { opacity: 1; }
   .big { font-size: 34px; font-weight: 700; }
   .mid { font-size: 15px; font-weight: 600; }
   .small { font-size: 11.5px; }
@@ -409,8 +410,13 @@ class AlthermaLiveCard extends HTMLElement {
               <path d="M78 247 C70 222 76 208 90 210 C98 220 92 236 78 247 Z" fill="#3d8bfd" transform="rotate(240 78 247)"></path>
               <circle cx="78" cy="247" r="7" fill="var(--card-background-color, #fff)" stroke="#3d8bfd" stroke-width="3"></circle>
             </g>
-            <g class="snow" data-snow transform="translate(64 233)">
-              <path d="M14 0v28M0 14h28M4 4l20 20M24 4L4 24" stroke="#44b7e8" stroke-width="3" stroke-linecap="round"></path>
+            <!-- defrost: the real fan stops too; a snowflake over the dimmed fan and a label -->
+            <g class="snow" data-snow>
+              <circle cx="78" cy="247" r="30" fill="var(--card-background-color, #fff)" opacity=".85"></circle>
+              <g transform="translate(78 247)" stroke="#44b7e8" stroke-width="3" stroke-linecap="round" fill="none">
+                ${[0, 60, 120].map((a) => `<g transform="rotate(${a})"><path d="M0 -22 V22"></path><path d="M-6 -16 L0 -11 L6 -16 M-6 16 L0 11 L6 16"></path></g>`).join("")}
+              </g>
+              <text x="78" y="306" text-anchor="middle" class="small" style="fill:#44b7e8;font-weight:700">${t("defrost")}</text>
             </g>
             <text class="muted small secondary" x="134" y="222">${t("compressor")}</text>
             <text class="mid" x="134" y="243" data-v="comp_big">–</text>
@@ -654,6 +660,7 @@ class AlthermaLiveCard extends HTMLElement {
     this._chip("outdoor", `${fmt(outdoor)}°`);
     const fan = this._el("[data-fan]");
     fan.classList.toggle("off", !running || defrost);
+    fan.classList.toggle("defrost", defrost);
     fan.style.setProperty("--fan-dur", `${clamp(30 / Math.max(freq || 1, 1), 0.35, 3)}s`);
     this._el("[data-snow]").classList.toggle("on", defrost);
     this._set("comp_big", running ? `${fmt(freq, 0)} rps` : t("resting"));
