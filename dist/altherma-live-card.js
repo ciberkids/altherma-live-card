@@ -3,7 +3,7 @@
  * read by ESPAltherma 1.x, for Home Assistant dashboards.
  * https://github.com/ciberkids/altherma-live-card - MIT licence
  */
-const CARD_VERSION = "1.0.1";
+const CARD_VERSION = "1.0.2";
 
 // The entity ids ESPAltherma 1.x gives each value ("sensor.espaltherma_" + the label in lower case,
 // letters and digits only, spaces as "_"). Several labels exist for the same value depending on the
@@ -22,6 +22,7 @@ const DEFAULT_ENTITIES = {
   room_setpoint: ["sensor.espaltherma_rt_setpoint"],
   flow: ["sensor.espaltherma_flow_sensor_lmin"],
   pressure: ["sensor.espaltherma_water_pressure"],
+  pump_signal: ["sensor.espaltherma_water_pump_signal_0max100stop"],
   compressor: ["sensor.espaltherma_inv_frequency_rps", "sensor.espaltherma_inv_frequency_1_rps"],
   current: ["sensor.espaltherma_inv_primary_current_a"],
   voltage: ["sensor.espaltherma_voltage_nphase_v"],
@@ -61,7 +62,7 @@ const STRINGS = {
     compressor: "Compressor", resting: "Resting", refrigerant: "Refrigerant", hp_out: "Heat pump out",
     leaving: "Leaving", return: "Return", flow: "Flow", hot_water: "Hot water", target: "target",
     showers: "showers", shower: "shower", no_shower: "too cold to shower", room: "Room",
-    backup_heater: "Backup heater", booster: "Booster", valve_dhw: "to the tank", valve_space: "to the house",
+    backup_heater: "Backup heater", booster: "Booster", valve_dhw: "to the tank", valve_space: "to the house", pump_speed: "Pump",
     heating: "Heating", cooling: "Cooling", dhw: "Hot water", defrost: "Defrost", standby: "Standby",
     online: "Online", offline: "Offline", ago: "ago", heat_out: "Heat out", power_in: "Power in",
     cop: "COP", delta_t: "ΔT", pressure: "Pressure", pump: "Pump", history: "Last {h} h",
@@ -75,7 +76,7 @@ const STRINGS = {
     compressor: "Compressore", resting: "Fermo", refrigerant: "Refrigerante", hp_out: "Uscita PdC",
     leaving: "Mandata", return: "Ritorno", flow: "Portata", hot_water: "Acqua calda", target: "obiettivo",
     showers: "docce", shower: "doccia", no_shower: "troppo fredda per la doccia", room: "Stanza",
-    backup_heater: "Resistenza", booster: "Booster", valve_dhw: "al serbatoio", valve_space: "alla casa",
+    backup_heater: "Resistenza", booster: "Booster", valve_dhw: "al serbatoio", valve_space: "alla casa", pump_speed: "Pompa",
     heating: "Riscaldamento", cooling: "Raffrescamento", dhw: "Acqua calda", defrost: "Sbrinamento", standby: "In attesa",
     online: "Online", offline: "Offline", ago: "fa", heat_out: "Calore", power_in: "Potenza", cop: "COP",
     delta_t: "ΔT", pressure: "Pressione", pump: "Pompa", history: "Ultime {h} h", diagnostics: "Scheda",
@@ -88,7 +89,7 @@ const STRINGS = {
     compressor: "Verdichter", resting: "Aus", refrigerant: "Kältemittel", hp_out: "WP-Austritt",
     leaving: "Vorlauf", return: "Rücklauf", flow: "Durchfluss", hot_water: "Warmwasser", target: "Soll",
     showers: "Duschen", shower: "Dusche", no_shower: "zu kalt zum Duschen", room: "Raum",
-    backup_heater: "Heizstab", booster: "Booster", valve_dhw: "zum Speicher", valve_space: "zum Haus",
+    backup_heater: "Heizstab", booster: "Booster", valve_dhw: "zum Speicher", valve_space: "zum Haus", pump_speed: "Pumpe",
     heating: "Heizen", cooling: "Kühlen", dhw: "Warmwasser", defrost: "Abtauen", standby: "Bereit",
     online: "Online", offline: "Offline", ago: "her", heat_out: "Wärme", power_in: "Leistung", cop: "COP",
     delta_t: "ΔT", pressure: "Druck", pump: "Pumpe", history: "Letzte {h} h", diagnostics: "Platine",
@@ -402,6 +403,7 @@ class AlthermaLiveCard extends HTMLElement {
             <rect class="box tap" data-tap="compressor" x="20" y="172" width="172" height="150" rx="16"></rect>
             <circle cx="78" cy="247" r="44" fill="none" stroke="var(--divider-color, rgba(127,127,127,.4))" stroke-width="2"></circle>
             <g class="fan off" data-fan>
+              <circle cx="78" cy="247" r="46" fill="transparent" stroke="none"></circle>
               <path d="M78 247 C70 222 76 208 90 210 C98 220 92 236 78 247 Z" fill="#3d8bfd"></path>
               <path d="M78 247 C70 222 76 208 90 210 C98 220 92 236 78 247 Z" fill="#3d8bfd" transform="rotate(120 78 247)"></path>
               <path d="M78 247 C70 222 76 208 90 210 C98 220 92 236 78 247 Z" fill="#3d8bfd" transform="rotate(240 78 247)"></path>
@@ -478,7 +480,8 @@ class AlthermaLiveCard extends HTMLElement {
             </g>
             ${chipSvg("return", 330, 398, 108, t("return"))}
             ${chipSvg("flow", 252, 330, 0, t("flow"))}
-            <g class="tap" data-tap="pressure" transform="translate(466 418)">
+            <text class="muted small" x="410" y="494" text-anchor="middle" data-v="pump_txt"></text>
+            <g class="tap" data-tap="pressure" data-gauge transform="translate(466 418)">
               <circle r="15" fill="var(--card-background-color, #fff)" stroke="var(--secondary-text-color)" stroke-width="2"></circle>
               <path d="M-9 6 A11 11 0 1 1 9 6" fill="none" stroke="var(--divider-color, #999)" stroke-width="2"></path>
               <line x1="0" y1="0" x2="0" y2="-9" stroke="#ff4d36" stroke-width="2.4" stroke-linecap="round" data-needle></line>
@@ -501,7 +504,8 @@ class AlthermaLiveCard extends HTMLElement {
             <div class="tile" data-tap="compressor"><div class="k"><ha-icon icon="mdi:leaf"></ha-icon>${t("cop")}</div><div class="v"><span data-v="cop">–</span></div></div>
             <div class="tile" data-tap="leaving"><div class="k"><ha-icon icon="mdi:thermometer-lines"></ha-icon>${t("delta_t")}</div><div class="v"><span data-v="dt">–</span><span class="u">K</span></div></div>
             <div class="tile" data-tap="flow"><div class="k"><ha-icon icon="mdi:waves-arrow-right"></ha-icon>${t("flow")}</div><div class="v"><span data-v="flow_tile">–</span><span class="u">L/min</span></div></div>
-            <div class="tile" data-tap="pressure"><div class="k"><ha-icon icon="mdi:gauge"></ha-icon>${t("pressure")}</div><div class="v"><span data-v="pressure_tile">–</span><span class="u">bar</span></div></div>
+            <div class="tile" data-tap="pressure" data-tile="pressure"><div class="k"><ha-icon icon="mdi:gauge"></ha-icon>${t("pressure")}</div><div class="v"><span data-v="pressure_tile">–</span><span class="u">bar</span></div></div>
+            <div class="tile" data-tap="pump_signal" data-tile="pump"><div class="k"><ha-icon icon="mdi:pump"></ha-icon>${t("pump_speed")}</div><div class="v"><span data-v="pump_tile">–</span><span class="u">%</span></div></div>
           </div>
 
           <div class="section" data-section="history">
@@ -603,7 +607,11 @@ class AlthermaLiveCard extends HTMLElement {
     const freq = this._num("compressor");
     const current = this._num("current");
     const voltage = this._num("voltage");
-    const pressure = this._num("pressure");
+    // 0 means the unit has no water pressure sensor (an Altherma LT has only the dial on the front)
+    const pressureRaw = this._num("pressure");
+    const pressure = pressureRaw !== null && pressureRaw > 0.05 ? pressureRaw : null;
+    const pumpSignal = this._num("pump_signal");
+    const pumpPct = pumpSignal !== null ? clamp(100 - pumpSignal, 0, 100) : null;
     const refrigerant = this._num("refrigerant");
     const discharge = this._num("discharge");
     const dhwSp = this._num("dhw_setpoint");
@@ -681,6 +689,7 @@ class AlthermaLiveCard extends HTMLElement {
     }
     this._el("[data-impeller]").classList.toggle("off", !pumpOn);
     this._set("pressure", pressure !== null ? `${fmt(pressure)} bar` : "");
+    this._el("[data-gauge]").style.display = pressure === null ? "none" : "";
     const needle = this._el("[data-needle]");
     if (pressure !== null) needle.setAttribute("transform", `rotate(${clamp((pressure / 4) * 270 - 135, -135, 135)})`);
 
@@ -724,6 +733,12 @@ class AlthermaLiveCard extends HTMLElement {
     this._set("dt", dt === null ? "–" : fmt(dt, 1));
     this._set("flow_tile", flow === null ? "–" : fmt(flow, 1));
     this._set("pressure_tile", pressure === null ? "–" : fmt(pressure, 1));
+    this._set("pump_tile", pumpPct === null ? "–" : fmt(pumpOn ? pumpPct : 0, 0));
+    this._set("pump_txt", pumpPct !== null && pumpOn ? `${fmt(pumpPct, 0)} %` : "");
+    // Six tiles: the pressure when the unit measures it, else the pump speed
+    const showPump = pressure === null && pumpPct !== null;
+    this._el('[data-tile="pressure"]').style.display = showPump ? "none" : "";
+    this._el('[data-tile="pump"]').style.display = showPump ? "" : "none";
 
     // Diagnostics
     const diag = this._el('[data-section="diag"]');
